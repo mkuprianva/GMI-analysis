@@ -1,0 +1,105 @@
+╔══════════════════════════════════════════════════════════════════╗
+║        CGM / eQM Analysis Pipeline  –  Synthetic Run            ║
+╚══════════════════════════════════════════════════════════════════╝
+
+──────────────────────────────────────────────────────────────────────
+PHASE 1 — COHORT CONSTRUCTION
+Building synthetic population (this is fast with real data)...
+
+Population counts:
+
+         Cohort       N % of eQM denom Mean A1c % Insulin % Rural
+eQM denominator 100,000         100.0%     8.10     40.2%   29.9%
+  CGM Rx cohort  20,022          20.0%     8.22     57.4%   29.6%
+   PGHD sharers   5,374           5.4%     8.22     61.7%   23.4%
+CGM Rx non-PGHD  14,648          14.6%     8.22     55.8%   31.9%
+
+──────────────────────────────────────────────────────────────────────
+PHASE 2 — REPRESENTATIVENESS ANALYSIS
+
+SMD / balance table (PGHD sharers vs. CGM Rx non-sharers):
+
+         Variable        Type PGHD mean non-PGHD mean   SMD KS p-value Balanced
+              age  continuous     52.22         58.69 0.354     0.0000  ✗  FLAG
+     a1c_baseline  continuous      8.22          8.22 0.002     0.6643        ✓
+              bmi  continuous     30.97         31.02 0.008     0.8726        ✓
+   years_since_dx  continuous      7.83          8.04 0.027     0.1476        ✓
+comorbidity_count  continuous      4.51          4.50 0.002     0.9825        ✓
+      insulin_use      binary     0.617         0.558 0.121          —  ✗  FLAG
+            rural      binary     0.234         0.319 0.193          —  ✗  FLAG
+          dm_type categorical         —             — 0.030          —        ✓
+   race_ethnicity categorical         —             — 0.017          —        ✓
+           region categorical         —             — 0.013          —        ✓
+
+⚠  3 variable(s) with SMD > 0.1 — weighting recommended:
+   age, insulin_use, rural
+
+Fitting propensity model for PGHD sharing...
+
+  Propensity model AUROC: 0.6201
+  ✓  AUROC near 0.50 → selection appears largely random
+
+Top 5 predictors of PGHD sharing (by coefficient magnitude):
+
+                Feature  Coefficient  Odds ratio
+                    age      -0.3560       0.701
+                  rural      -0.2050       0.815
+            insulin_use       0.1260       1.134
+race_ethnicity_Hispanic      -0.0579       0.944
+   race_ethnicity_White      -0.0466       0.954
+
+──────────────────────────────────────────────────────────────────────
+PHASE 3 — GMI BUSINESS RULES & GATE FUNNEL
+
+  Data-cut date (Saturday – 3 days): 2026-03-25
+
+Gate attrition:
+
+                        Gate    N Cumulative % Lost at gate
+          PGHD sharers (all) 5374       100.0%            —
+          G1: ≥14-day window 3705        68.9%         1669
+        G2: ≥70% sensor wear 2162        40.2%         1543
+G4: GMI more recent than A1c 2114        39.3%           48
+
+  GMI-eligible Veterans (all gates pass): 2,114
+  As % of PGHD sharers: 39.3%
+  Mean GMI (eligible):  7.26%
+
+──────────────────────────────────────────────────────────────────────
+PHASE 4 — MEASURE IMPACT ANALYSIS
+
+  dmg13h_ec (A1c < 8, higher=better)
+    n_eligible            : 2114
+    n_crossers            : 1147
+    n_improved            : 969
+    n_worsened            : 178
+    pct_crossers          : 54.3%
+    delta_rate_pp         : +0.791 pp
+    delta_95ci            : (+1.102, +1.192) pp
+
+  dmg23h_ec (A1c ≥ 9, lower=better)
+    n_eligible            : 2114
+    n_crossers            : 669
+    n_improved            : 23
+    n_worsened            : 646
+    pct_crossers          : 31.6%
+    delta_rate_pp         : +0.623 pp
+    delta_95ci            : (-0.628, -0.712) pp
+
+  Subgroup impact by A1c tier (dmg13h_ec):
+
+a1c_tier  N eligible  Crossers  Improved  Worsened ΔRate (pp)
+      <7         513        98         0        98    -0.0980
+     7–8         433        80         0        80    -0.0800
+     8–9         514       421       421         0    +0.4210
+      ≥9         654       548       548         0    +0.5480
+
+  Subgroup impact by DM type (dmg13h_ec):
+
+ dm_type  N eligible  Crossers  Improved  Worsened ΔRate (pp)
+       1         260       126       104        22    +0.0820
+       2        1854      1021       865       156    +0.7090
+
+──────────────────────────────────────────────────────────────────────
+
+Pipeline complete. Swap synthetic data for real sources at '# ── REAL DATA HOOK' comments.
